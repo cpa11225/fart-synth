@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- Fart Synth v5 (mobile): physics-based, sample-free toot simulator. Installable, works offline. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Fart Synth</title>
+<meta name="description" content="A physics-based fart synthesizer. Hold to toot. No samples, works offline.">
+<meta name="theme-color" content="#1b1828">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fart Synth">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img class="logo" src="icons/icon-192.png" alt="">
+  <h1>Fart Synth <span class="ver" id="ver">v5</span></h1>
+  <button id="quality" class="chip" aria-label="Sound quality">Auto · High</button>
+</header>
+<div id="soundHint" class="hint" role="status">🔈 Tap anywhere to turn on sound</div>
+<main>
+  <section class="stage">
+    <canvas id="viz" width="900" height="470" aria-label="Animated cross-section of the toot physics"></canvas>
+    <div class="readout" id="readout">Hold the big button to toot.</div>
+    <canvas id="scope" width="900" height="130" aria-label="Waveform and spectrum"></canvas>
+    <div class="badge-row"><span id="engineBadge" class="badge">engine: idle</span></div>
+  </section>
+  <section class="pad">
+    <button id="toot" class="toot" aria-label="Hold to toot">
+      <span class="toot-label">HOLD TO TOOT</span>
+      <span class="toot-sub">slide up = push harder · slide right = clench</span>
+      <span class="toot-meter"><span id="liveBar"></span></span>
+    </button>
+    <button id="clenchBtn" class="clench" aria-label="Hold to clench">
+      <span class="clench-icon">✊</span>
+      <span class="clench-label">HOLD<br>TO<br>CLENCH</span>
+    </button>
+  </section>
+  <section class="actions">
+    <button id="play">▶ Auto toot</button>
+    <button id="replay" disabled>▶ Play last</button>
+    <button id="random">🎲 Random</button>
+    <button id="export" disabled>⤴ Save</button>
+  </section>
+  <label class="vol">🔊 <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5" aria-label="Volume"></label>
+  <h2>Presets <small>tap to play</small></h2>
+  <div class="presets" id="presets"></div>
+  <details>
+    <summary>Physics</summary>
+    <div class="sliders" id="sliders"></div>
+  </details>
+  <details>
+    <summary>Seat and muffling</summary>
+    <h3>Seat</h3>
+    <div class="choices" id="seat" role="radiogroup" aria-label="Seat"></div>
+    <h3>Muffling</h3>
+    <div class="choices" id="muffle" role="radiogroup" aria-label="Muffling">
+      <button data-m="none" class="on">None</button>
+      <button data-m="blanket">Blanket</button>
+      <button data-m="bathtub">Bathtub</button>
+    </div>
+  </details>
+  <details>
+    <summary>Room and listener</summary>
+    <div class="choices" id="room" role="radiogroup" aria-label="Room"></div>
+    <div class="sliders" id="envSliders"></div>
+  </details>
+</main>
+<footer>Every sound is simulated live: gas pocket → soft rectal tube → two-mass sphincter → cheeks, with liquid, bubbles, a little solid mass, the seat, the room and the listener's ears. No recordings were harmed. Works offline once loaded; add it to your home screen to use it like an app.</footer>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
