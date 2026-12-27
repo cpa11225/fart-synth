@@ -35,6 +35,10 @@
     ['Solid effort. Someone said "excuse you".', 'Clearly audible from the hallway.', 'A respectable toot. Blame the dog.'],
     ['The windows rattled.', 'Registered on a nearby seismograph.', 'That one has its own weather system.']
   ];
+  var WET_VERDICTS = [
+    'That last bubble was a warning.', 'The seat needs a wipe.', 'Never trust a fart.',
+    'That came with gravy.', 'You might want to check your shorts.'
+  ];
 
   var params = {};
   var k;
@@ -48,7 +52,7 @@
   var liveClench = 0, clenchX0 = null, clenchHeld = false, dragClench = 0;
   var lastRec = null, lastRate = 48000, lastRecName = 'custom';
   var tootStart = 0, blocks = 0, releaseTimer = null, verdictTimer = null;
-  var takeName, takeVolume, lastVolume, replayGain, wasVolume = params.volume;
+  var takeName, takeVolume, takeWetness, lastVerdict, lastVolume, replayGain, wasVolume = params.volume;
   var anatomy = false;
 
   // ---------- UI construction ----------
@@ -102,6 +106,7 @@
   function setVolume(value) {
     params.volume = value;
     if (value) wasVolume = value;
+    if (gate) takeVolume = Math.max(takeVolume, value);
     if (replaySrc) replayGain.gain.setTargetAtTime(value / (lastVolume || 1), ctx.currentTime, 0.01);
     refreshOutputs();
     pushParams();
@@ -298,11 +303,12 @@
     for (var i = 0; i < samples.length; i++) { var mo = 0.5 * (samples[i] + right[i]); sum += mo * mo; }
     var rms = Math.sqrt(sum / Math.max(1, samples.length));
     var secs = samples.length / sr;
-    var score = Math.min(10, Math.max(0.1, (rms * 60 + secs * 1.2) * (params.volume > 0 ? 0.5 / Math.max(params.volume, 0.1) : 1)));
+    var score = Math.min(10, rms * 30 / Math.max(takeVolume, 0.1) + secs * 1.2 + takeWetness * 1.5);
     var tier = score < 3.5 ? 0 : score < 7 ? 1 : 2;
-    var lines = VERDICTS[tier];
+    var lines = (takeWetness >= 0.65 ? WET_VERDICTS : VERDICTS[tier]).filter(function (line) { return line !== lastVerdict; });
+    lastVerdict = lines[Math.floor(Math.random() * lines.length)];
     $('status').textContent = 'Ready';
-    $('readout').textContent = score.toFixed(1) + '/10 · ' + lines[Math.floor(Math.random() * lines.length)];
+    $('readout').textContent = score.toFixed(1) + '/10 · ' + lastVerdict;
     $('readout').hidden = anatomy;
     clearTimeout(verdictTimer);
     verdictTimer = setTimeout(function () { $('readout').hidden = true; }, 3500);
@@ -463,6 +469,7 @@
       clearTimeout(verdictTimer);
       takeName = presetName;
       takeVolume = params.volume;
+      takeWetness = params.wetness;
       $('export').disabled = $('replay').disabled = true;
       tootStart = performance.now();
       $('status').textContent = 'Playing';
