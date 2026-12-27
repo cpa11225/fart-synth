@@ -83,8 +83,11 @@
     b.style.setProperty('--icon', 100 * i / (presetNames.length - 1) + '%');
     if (i < 9) b.setAttribute('aria-keyshortcuts', String(i + 1));
     b.dataset.preset = name;
-    b.addEventListener('click', function () { applyPreset(name); autoToot(); });
     $('presets').appendChild(b);
+  });
+  var presetButtons = document.querySelectorAll('button[data-preset]');
+  presetButtons.forEach(function (b) {
+    b.addEventListener('click', function () { applyPreset(b.dataset.preset); autoToot(); });
   });
   function shortName(name) { return name === 'Silent But Deadly' ? 'Silent Killer' : name; }
   Array.prototype.forEach.call(document.querySelectorAll('#muffle button'), function (b) {
@@ -162,7 +165,7 @@
     presetName = name;
     $('soundName').textContent = shortName(name);
     $('readout').hidden = true;
-    Array.prototype.forEach.call(document.querySelectorAll('#presets button'), function (b) {
+    presetButtons.forEach(function (b) {
       b.classList.toggle('on', b.dataset.preset === name);
       b.setAttribute('aria-pressed', String(b.dataset.preset === name));
     });
@@ -1247,7 +1250,7 @@
     hasRunner: function () { return !!runner; }
   };
 
-  applyPreset('Mudslide');
+  applyPreset('Natural');
   setLive(1);
   requestAnimationFrame(draw);
 })();

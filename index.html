@@ -55,14 +55,14 @@
         <div id="readout" role="status" hidden></div>
         <div id="metrics">
           <span>Open <b id="opening">0%</b></span>
-          <span>Clench <b id="clenching">24%</b></span>
+          <span>Clench <b id="clenching">19%</b></span>
           <span>Pitch <b id="pitch">—</b></span>
         </div>
       </div>
       <div class="display">
-        <span id="soundName">Mudslide</span>
+        <span id="soundName">Natural</span>
         <canvas id="scope" width="800" height="88" aria-label="Live waveform and spectrum from 30 Hz to 5 kHz"></canvas>
-        <span id="seconds">2.4s</span>
+        <span id="seconds">1.0s</span>
       </div>
     </div>
     <div class="pad">
@@ -85,6 +85,7 @@
   <section class="panel sounds" aria-labelledby="bankTitle">
     <div class="heading">
       <h2 id="bankTitle"><svg><use href="#bank"/></svg>Presets</h2>
+      <button data-preset="Natural" id="natural"><svg><use href="#playIcon"/></svg>Natural</button>
       <button id="random" aria-keyshortcuts="R"><svg><use href="#dice"/></svg>Random</button>
     </div>
     <div id="presets"></div>

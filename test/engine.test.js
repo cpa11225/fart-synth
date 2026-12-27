@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { FartEngine, PRESETS, renderToot, encodeWav } = require('../engine.js');
+const { Biquad, FartEngine, PRESETS, renderToot, encodeWav } = require('../engine.js');
 
 function rms(samples) {
   return Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length);
@@ -49,6 +49,40 @@ test('seeded flutter is independent of block size, but changes with the seed', (
   const a = phrase(41, 128);
   assert.deepEqual(a, phrase(41, 1024));
   assert.notDeepEqual(a, phrase(42, 128));
+});
+
+test('folds require airflow and flutter irregularly, faster at higher flow', () => {
+  function intervals(flow) {
+    const e = new FartEngine(48000, 27);
+    e.setParams({ ...PRESETS.Natural, wetness: 0 });
+    e.Pp = 1800;
+    e.Uo = flow;
+    let last = 0;
+    const periods = [];
+    for (let i = 0; i < e.fs; i++) {
+      const age = e.flapAge;
+      const sample = e.flutterSample(0);
+      if (!flow) assert.equal(sample, 0);
+      if (e.flapAge < age) {
+        if (last) periods.push(i - last);
+        last = i;
+      }
+    }
+    return periods;
+  }
+  assert.deepEqual(intervals(0), []);
+  const slow = intervals(0.00008), fast = intervals(0.0004);
+  assert.ok(slow.length > 10 && fast.length > slow.length * 1.5);
+  assert.ok(new Set(fast).size > 10);
+});
+
+test('the low presets retain a midrange flap on small speakers', () => {
+  for (const name of ['Natural', 'Blowout', 'Mudslide']) {
+    const { samples } = renderToot(PRESETS[name], 48000, 19, { tail: 0 });
+    // A bass-only drone largely disappears through this high-pass.
+    const hp = new Biquad().set('hp', 180, 0.707, 48000);
+    assert.ok(rms(samples.map(x => hp.run(x))) > 0.45 * rms(samples), name);
+  }
 });
 
 test('the saved stereo WAV contains the live output, including the room tail', () => {

@@ -2,7 +2,7 @@
 
 A playable, sample-free fart synthesizer for phones and desktops. Every take is simulated live: gas pressure builds and catches, soft tissue flutters, sticky liquid stretches and pops, and the seat and room color the sound. No microphone or external services. It installs to your home screen and works offline after the first visit.
 
-**Play:** tap one of 12 presets or hold the green button. Drag up to push harder, right to clench, or hold the pink Clench button with another finger. Release to refill. Auto play uses the duration slider; holding the button gives you manual control.
+**Play:** start with Natural for a short push that trails off, or tap one of the 12 other presets. Hold the green button to play manually. Drag up to push harder, right to clench, or hold the pink Clench button with another finger. Release to refill. Auto play uses the duration slider.
 
 **Watch the anatomy:** the side cutaway is always visible. Watch the gas pocket empty, the rectum expand, the two-mass sphincter open and the cheeks flutter. The green trace and amber bars below show the live waveform and spectrum. Replay also plays back the recorded anatomy motion.
 
