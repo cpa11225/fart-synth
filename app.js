@@ -42,7 +42,7 @@
   var presetName = 'Custom';
 
   var ctx = null, node = null, analyser = null, mode = null;
-  var initPromise = null, gate = false, live = 1, autoTimer = null;
+  var initPromise = null, gate = false, live = 1, pendingDuration = 0;
   var vis = { x: 0, flow: 0, pressure: 0, level: 0, bubbles: 0, hiss: 0, gate: 0, cheek: 0.5, wet: 0, muffle: 'none' };
   var smooth = { x: 0, flow: 0, pressure: 0, level: 0, hiss: 0, gas: 1, x1: 0, x2: 0, clench: 0.3, tube: [0, 0, 0, 0] };
   var liveClench = 0, clenchX0 = null, clenchHeld = false, dragClench = 0;
@@ -102,7 +102,7 @@
   function setVolume(value) {
     params.volume = value;
     if (value) wasVolume = value;
-    if (replaySrc) replayGain.gain.setTargetAtTime(value / Math.max(lastVolume, 0.1), ctx.currentTime, 0.01);
+    if (replaySrc) replayGain.gain.setTargetAtTime(value / (lastVolume || 1), ctx.currentTime, 0.01);
     refreshOutputs();
     pushParams();
   }
@@ -127,6 +127,7 @@
     $('viz').hidden = !anatomy;
     this.setAttribute('aria-pressed', String(anatomy));
     this.querySelector('span').textContent = anatomy ? 'Stall' : 'Anatomy';
+    if (gate) $('status').textContent = 'Playing';
     $('readout').hidden = true;
   });
 
@@ -358,7 +359,7 @@
   function onEngineMsg(m) {
     if (m.type === 'vis') { vis = m.vis; blocks++; }
     else if (m.type === 'rec') onRecording(m.samples, m.sr);
-    else if (m.type === 'quality') { if (m.pending != null) return; qualityLevel = m.level; qualityAuto = m.auto; if (m.load) lastLoad = m.load; showQuality(); }
+    else if (m.type === 'quality') { if (m.pending != null || m.auto !== qualityAuto) return; qualityLevel = m.level; if (m.load) lastLoad = m.load; showQuality(); }
     else if (m.type === 'load') { lastLoad = m.load; showQuality(); }
   }
   function showQuality() {
@@ -423,7 +424,11 @@
       send({ type: 'live', v: live });
       send({ type: 'clench', v: liveClench });
       if (!qualityAuto) send({ type: 'quality', auto: false, level: qualityLevel });
-      if (gate) send({ type: 'on' });
+      if (gate) {
+        tootStart = performance.now();
+        send({ type: 'on' });
+        if (pendingDuration) scheduleRelease(pendingDuration);
+      }
       showQuality();
       updateSoundHint();
       if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (x) { /* needs another tap */ } }
@@ -445,7 +450,7 @@
     button.classList.toggle('on', active);
   }
   function setGate(on) {
-    clearTimeout(autoTimer);
+    pendingDuration = 0;
     clearTimeout(releaseTimer);
     if (on === gate) return;
     gate = on;
@@ -488,13 +493,17 @@
     setLiveClench(clenchHeld ? 0.9 : 0);
     send({ type: 'refill' });
     setGate(true);
-    autoTimer = setTimeout(function () { setGate(false); }, params.duration * 1000);
+    scheduleRelease(params.duration * 1000);
   }
-  function endHold() {
-    // A quick tap must still get past the pressure attack and audio unlock.
-    var remaining = 130 - (performance.now() - tootStart);
+  function scheduleRelease(duration) {
+    // Start timing at audio unlock, even if the first tap ended before it.
+    if (!node) { pendingDuration = duration; return; }
+    var remaining = duration - (performance.now() - tootStart);
     if (remaining > 0) releaseTimer = setTimeout(function () { setGate(false); }, remaining);
     else setGate(false);
+  }
+  function endHold() {
+    scheduleRelease(130);
     setLiveClench(clenchHeld ? 0.9 : 0);
   }
 
@@ -572,10 +581,15 @@
     var blob = new Blob([L.encodeWav(lastRec[0], lastRate, lastRec[1])], { type: 'audio/wav' });
     var name = wavName(), file = null;
     try { file = new File([blob], name, { type: 'audio/wav' }); } catch (x) { file = null; }
-    if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'Fart Synth' }).catch(function () { /* cancelled */ });
+    if ((isIOS || /Android/.test(navigator.userAgent)) && file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Fart Synth' }).catch(function (err) {
+        if (err.name !== 'AbortError') downloadWav(blob, name);
+      });
       return;
     }
+    downloadWav(blob, name);
+  }
+  function downloadWav(blob, name) {
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
@@ -864,18 +878,18 @@
     c.fillStyle = '#2a243b'; c.fillRect(20, 92, 100, 8);
     c.fillStyle = gasLeft > 0.2 ? '#9be37f' : '#ff7b72'; c.fillRect(20, 92, 100 * gasLeft, 8);
     function tag(t, x, y) {
-      c.font = '20px system-ui, sans-serif'; var tw = c.measureText(t).width;
-      c.fillStyle = 'rgba(16,13,24,0.72)'; roundRect(c, x - tw / 2 - 6, y - 13, tw + 12, 18, 8); c.fill();
+      c.font = '600 24px Space, sans-serif'; var tw = c.measureText(t).width;
+      c.fillStyle = 'rgba(16,13,24,0.82)'; roundRect(c, x - tw / 2 - 10, y - 24, tw + 20, 34, 8); c.fill();
       label(t, x, y);
     }
-    tag('Gas pocket · ' + Math.round(vis.gasMl != null ? vis.gasMl : L.gasMl(params.gas)) + ' mL left', gx + 10, gy + 62);
-    tag('Rectum (soft tube)', 400, 142);
-    tag('Cheek cavity · butt cheek resonates', 735, 200);
-    tag('Two-mass sphincter · ' + Math.round(smooth.x * 100) + '% open · clench ' + Math.round(clv * 100) + '%', 640, 452);
+    tag('Gas · ' + Math.round(vis.gasMl != null ? vis.gasMl : L.gasMl(params.gas)) + ' mL', gx + 10, gy + 82);
+    tag('Rectum', 400, 125);
+    tag('Cheek cavity', 760, 200);
+    tag('Valve ' + Math.round(smooth.x * 100) + '% open', 290, 393);
+    tag('Clench ' + Math.round(clv * 100) + '%', 290, 434);
     c.strokeStyle = 'rgba(156,149,179,0.55)'; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(600, 440); c.lineTo(vX + 4, vY + 8); c.stroke();
+    c.beginPath(); c.moveTo(400, 386); c.lineTo(vX - 8, vY + 8); c.stroke();
     c.beginPath(); c.moveTo(680, 206); c.lineTo(640 + bulge * 0.5, 230); c.stroke();
-    label('belly', 125, 300); label('back', 590, 40); label('side view, cut away', 70, 122);
 
     // seat: a seat pan under the cheeks (perched on its edge), vibrating with the body-borne sound
     var seatY = 356, SEATCOL = { wood: ['#8a5a35', '#6b4427'], plastic: ['#cfd8e3', '#9aa7b8'], couch: ['#6f5a9a', '#54447a'], leather: ['#4a2f22', '#33201a'] };
@@ -894,7 +908,7 @@
         c.strokeStyle = 'rgba(255,209,102,' + Math.min(0.6, smooth.body) + ')'; c.lineWidth = 2;
         for (var rg = 0; rg < 3; rg++) { var rr3 = 20 + ((frame * 2 + rg * 25) % 75); c.beginPath(); c.ellipse(560, seatY + th / 2, rr3 * 1.6, rr3 * 0.25, 0, Math.PI, Math.PI * 2); c.globalAlpha = 1 - rr3 / 95; c.stroke(); c.globalAlpha = 1; }
       }
-      tag(L.SEATS[seat].label + ' · sounding board', 740, seatY + th + 22);
+      tag(L.SEATS[seat].label, 694, seatY + th + 34);
     } else if (smooth.body > 0.05) {
       // body-borne thump: faint rings in the pelvis
       c.strokeStyle = 'rgba(255,209,102,' + Math.min(0.35, smooth.body * 0.6) + ')'; c.lineWidth = 2;
@@ -935,15 +949,14 @@
     var aR = (params.angle || 0) * Math.PI / 180, dR = Math.min(1, (params.distance || 1) / 8) * (rI - 6) + 6;
     var lx = cxI + Math.cos(aR) * dR, ly = cyI + Math.sin(aR) * dR;
     c.fillStyle = '#ffd166'; c.beginPath(); c.arc(lx, ly, 4, 0, Math.PI * 2); c.fill();               // the listener
-    vctx.fillStyle = '#c9c2dd'; vctx.font = '11px Segoe UI, sans-serif'; vctx.textAlign = 'left';
-    var roomName = { dry: 'Dry (outdoors)', bathroom: 'Tiled bathroom', bedroom: 'Bedroom', car: 'Car', office: 'Office' }[params.room] || 'Dry';
-    vctx.fillText(roomName, W - 202, 40);
-    vctx.fillText('mix ' + Math.round((params.mix || 0) * 100) + '%', W - 202, 56);
-    vctx.fillText('ear ' + (params.distance || 1).toFixed(1) + ' m', W - 202, 86);
-    vctx.fillText(angleName(params.angle || 0), W - 202, 102);
+    vctx.fillStyle = '#c9c2dd'; vctx.font = '600 20px Space, sans-serif'; vctx.textAlign = 'left';
+    var roomName = { dry: 'Outdoors', bathroom: 'Bathroom', bedroom: 'Bedroom', car: 'Car', office: 'Office' }[params.room];
+    vctx.fillText(roomName, W - 202, 48);
+    vctx.fillText(params.distance.toFixed(1) + ' m', W - 202, 76);
+    vctx.fillText(params.angle + '°', W - 202, 104);
 
     // exhaust plume: puffs leave backward and away from the body
-    var emit = smooth.flow * 6 + smooth.hiss * 4;
+    var emit = Math.round(smooth.flow * 6 + smooth.hiss * 4);
     for (var e = 0; e < emit; e++) {
       if (particles.length > 400) break;
       var sp = 1.5 + Math.random() * 5 * (0.3 + smooth.flow);
@@ -1074,7 +1087,7 @@
       $('status').textContent = pitchHz ? Math.round(pitchHz) + ' Hz' : 'Hiss';
     }
   }
-  function label(t, x, y) { vctx.fillStyle = '#9c95b3'; vctx.font = '20px system-ui, sans-serif'; vctx.textAlign = 'center'; vctx.fillText(t, x, y); }
+  function label(t, x, y) { vctx.fillStyle = '#eee6ff'; vctx.font = '600 24px Space, sans-serif'; vctx.textAlign = 'center'; vctx.fillText(t, x, y); }
   function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function drawScope() {
     var W = scope.width, H = scope.height, c = sctx;
@@ -1153,7 +1166,7 @@
     buf.getChannelData(0).set(lastRec[0]); buf.getChannelData(1).set(lastRec[1]);
     var src = ctx.createBufferSource();
     replayGain = ctx.createGain();
-    replayGain.gain.value = params.volume / Math.max(lastVolume, 0.1);
+    replayGain.gain.value = params.volume / (lastVolume || 1);
     src.buffer = buf; src.connect(replayGain); replayGain.connect(analyser);
     src.onended = function () { if (replaySrc === src) { replaySrc = null; setReplayLabel(); } };
     src.start(); replaySrc = src; replays++; setReplayLabel();
