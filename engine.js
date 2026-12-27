@@ -1,4 +1,4 @@
-/* Fart Synth v5 engine. Physics-based, no samples. Shared by browser and Node. */
+/* Fart Synth engine. Physics-based, no samples. Shared by browser and Node. */
 (function (root) {
 'use strict';
 function createFartLib() {
@@ -41,7 +41,7 @@ function createFartLib() {
   };
 
 
-  var VERSION = '5.0';
+  var VERSION = '6.0';
   var DEFAULTS = {
     pressure: 0.55, tightness: 0.45, clench: 0.3, gas: 0.5, wetness: 0.15, thickness: 0.3, cheek: 0.5, duration: 1.4,
     sputter: 0.15, breathiness: 0.15, flab: 0.5, muffle: 'none', volume: 0.5,
@@ -75,9 +75,7 @@ function createFartLib() {
     office: { label: 'Office / open room', er: [[7.0, 8.0, 0.35], [13.0, 14.5, 0.28], [19.0, 21.0, 0.2], [28.0, 31.0, 0.15]], rt: 0.7, damp: 3500, lens: [23.3, 29.1, 37.3, 43.7], wet: 0.8 }
   };
 
-  // presets: v2 valve settings plus body thump, cheek squeeze and gut rumble (v3), and liquid Thickness (v4; Mud Pie replaces Whoopee Cushion).
-  // v4: wet presets get a liquid Thickness. v5: 'Little Extra' (a small solid mass that passes with a plop) replaces v4's Mud Pie,
-  // which was the least distinct (closest to Wet One); its gloop lives on at Wetness 1 / Thickness 0.95.
+  // Presets describe the source; the listener and room stay put.
   var PRESETS = {
     'Squeaker':          { pressure: 0.64, tightness: 0.74, clench: 0.25, gas: 0.50, wetness: 0.0, thickness: 0.3, cheek: 0.15, duration: 1.1, sputter: 0.05, breathiness: 0.12, flab: 0.2, wobble: 0.55, rhythm: 0, deflate: 0, muffle: 'none', thump: 0.35, squeeze: 0.15, rumble: 0.1, mass: 0 },
     'Trumpet':           { pressure: 0.70, tightness: 0.50, clench: 0.30, gas: 0.62, wetness: 0.0, thickness: 0.3, cheek: 0.55, duration: 1.6, sputter: 0.04, breathiness: 0.05, flab: 0.45, wobble: 0.5, rhythm: 0, deflate: 0, muffle: 'none', thump: 0.6, squeeze: 0.3, rumble: 0.15, mass: 0 },
@@ -87,7 +85,10 @@ function createFartLib() {
     'Silent But Deadly': { pressure: 0.35, tightness: 0.95, clench: 0.95, gas: 0.95, wetness: 0.05, thickness: 0.2, cheek: 0.4, duration: 2.6, sputter: 0.05, breathiness: 1.0, flab: 0.3, wobble: 0.1, rhythm: 0, deflate: 0, muffle: 'none', thump: 0.2, squeeze: 0.05, rumble: 0.35, mass: 0 },
     'Bathtub':           { pressure: 0.60, tightness: 0.30, clench: 0.30, gas: 0.72, wetness: 0.35, thickness: 0.1, cheek: 0.6, duration: 2.0, sputter: 0.3, breathiness: 0.15, flab: 0.6, wobble: 0.3, rhythm: 0, deflate: 0, muffle: 'bathtub', thump: 0.6, squeeze: 0.3, rumble: 0.25, mass: 0 },
     'Bean Burrito':      { pressure: 0.90, tightness: 0.30, clench: 0.30, gas: 1.00, wetness: 0.6, thickness: 0.55, cheek: 0.75, duration: 3.6, sputter: 0.5, breathiness: 0.12, flab: 0.75, wobble: 0.9, rhythm: 0, deflate: 0, muffle: 'none', thump: 0.8, squeeze: 0.5, rumble: 0.5, mass: 0 },
-    'Little Extra':      { pressure: 0.80, tightness: 0.35, clench: 0.22, gas: 0.75, wetness: 0.5, thickness: 0.7, cheek: 0.6, duration: 2.0, sputter: 0.3, breathiness: 0.08, flab: 0.7, wobble: 0.45, rhythm: 0, deflate: 0, muffle: 'none', thump: 0.75, squeeze: 0.35, rumble: 0.4, mass: 0.45 }
+    'Little Extra':      { pressure: 0.80, tightness: 0.35, clench: 0.22, gas: 0.75, wetness: 0.5, thickness: 0.7, cheek: 0.6, duration: 2.0, sputter: 0.3, breathiness: 0.08, flab: 0.7, wobble: 0.45, rhythm: 0, deflate: 0, muffle: 'none', thump: 0.75, squeeze: 0.35, rumble: 0.4, mass: 0.45 },
+    'Mudslide':          { pressure: 0.78, tightness: 0.18, clench: 0.24, gas: 0.85, wetness: 0.9, thickness: 0.85, cheek: 0.8, duration: 2.4, sputter: 0.38, breathiness: 0.08, flab: 0.84, wobble: 0.58, rhythm: 0, deflate: 0.5, muffle: 'none', thump: 0.8, squeeze: 0.42, rumble: 0.8, mass: 0 },
+    'Blowout':           { pressure: 1, tightness: 0.24, clench: 0.16, gas: 0.72, wetness: 0.2, thickness: 0.45, cheek: 0.7, duration: 0.6, sputter: 0.1, breathiness: 0.28, flab: 0.9, wobble: 0.45, rhythm: 0, deflate: 1, muffle: 'none', thump: 1, squeeze: 0.25, rumble: 0.45, mass: 0 },
+    'Aftershock':        { pressure: 0.92, tightness: 0.41, clench: 0.32, gas: 0.92, wetness: 0.74, thickness: 0.63, cheek: 0.6, duration: 3.2, sputter: 0.88, breathiness: 0.08, flab: 0.56, wobble: 0.94, rhythm: 0.16, deflate: 0.25, muffle: 'none', thump: 0.76, squeeze: 0.5, rumble: 0.55, mass: 0 }
   };
 
   var NSEC = 4;              // rectal tube sections
@@ -101,6 +102,7 @@ function createFartLib() {
     this.dt = 1 / (this.fs * this.os);
     this.rand = rng(seed || 12345);
     this.rrand = rng(((seed || 12345) * 7919 + 17) >>> 0);   // separate stream so the gut rumble never alters the toot itself
+    this.flutterRand = rng((seed || 12345) ^ 0x58ac251);
     this.p = {};
     for (var k in DEFAULTS) this.p[k] = DEFAULTS[k];
     this.live = 1;             // live pressure multiplier (pointer Y / arrow keys)
@@ -149,6 +151,12 @@ function createFartLib() {
     // v3: cheek flutter valve (buttocks), body conduction, gut rumble, seat, listener, room
     this.xc = 0; this.vc = 0; this.vcPrev = 0; this.slap = 0; this.bodyAcc = 0;
     this.cheekLp = new Biquad().set('lp', 900, 0.7, this.fs * this.os); this.cheekNz = new Biquad().set('bp', 1400, 0.8, this.fs * this.os);
+    // The outer folds trap small pockets of air between releases. Run this
+    // stage at the output rate so it also works with mobile quality changes.
+    this.fill = 0; this.capacity = 0; this.jet = 0; this.puff = 0; this.snap = 0;
+    this.jetA = 1 - Math.exp(-1 / (0.006 * this.fs));
+    this.flesh = new Biquad(); this.rasp = new Biquad();
+    this.snapD = Math.exp(-1 / (0.0011 * this.fs));
     this.bHp = new Biquad(); this.bRes = new Biquad(); this.bLp = new Biquad(); this.bLp2 = new Biquad();
     this.gurgles = []; this.rnZ = 0; this.rnZ2 = 0; this.rHold = 0; this.rumbleLvl = 0;
     this.sAir1 = new Biquad(); this.sAir2 = new Biquad(); this.sModes = [new Biquad(), new Biquad(), new Biquad(), new Biquad()];
@@ -162,7 +170,7 @@ function createFartLib() {
     this.fdnPos = 0; this.fdnLen = [1, 1, 1, 1]; this.fdnG = [0, 0, 0, 0]; this.fdnZ = [0, 0, 0, 0]; this.fdnA = 0.5;
     this.roomMode = null; this.room = null; this.erTaps = [];
     this.bodyLvl = 0; this.wetLvl = 0; this.oL = 0; this.oR = 0; this.oB = 0; this.oW = 0;
-    this.rHoldD = Math.exp(-1 / (0.35 * this.fs));
+    this.rHoldD = Math.exp(-1 / (0.095 * this.fs));
     this.recR = null;
     // v4: liquid film on the lips, exit bubbles, spray and droplets, rectal liquid, wet tail
     this.holdT = 0; this.relF = 1; this.holdTau = 5e-4; this.filmA = 0; this.filmB = 0; this.rupA = 3e-4; this.rupB = 3e-4; this.smack = 0; this.ruptures = 0; this.ruptA = 0; this.ruptB = 0;
@@ -215,6 +223,9 @@ function createFartLib() {
     if (this.seatMode !== p.seat) this.setupSeat(p.seat);
     if (this.roomMode !== p.room) this.setupRoom(p.room);
     var fs = this.fs, seat = this.seat;
+    this.flesh.set('bp', 155 + 170 * p.tightness - 72 * p.flab, 1.1, fs);
+    this.rasp.set('bp', 630 + 750 * p.tightness - 240 * p.thickness, 0.78, fs);
+    this.puffD = Math.exp(-1 / ((0.002 + 0.003 * p.flab) * fs));
     // buttocks as a soft second valve at the mouth of the cheek cavity
     var sq = Math.min(1, Math.max(0, p.squeeze));
     this.Lc = 0.04;                                   // cheek contact line (m)
@@ -315,7 +326,7 @@ function createFartLib() {
     // tissue tension rises when the pocket pressure stretches the tissue: pitch sags as gas runs out
     var stretch = 1 + 0.6 * Math.min(2, Math.max(0, this.Pp) / 2000);
     var glide = 1 + this.glide * Math.min(1, this.tootTime / Math.max(p.duration, 0.3));
-    var Q = 0.35 * Math.pow(9, tight) * (1 + 0.9 * cl) * stretch * glide * this.kj * (1 + 0.15 * this.wander);
+    var Q = 0.26 * Math.pow(10, tight) * (1 + 0.9 * cl) * stretch * glide * this.kj * (1 + 0.15 * this.wander);
     if (this.plugOn) { this.plugUpdate(blockSec || 0, cl); Q *= 1 - 0.3 * this.plugSin * (0.4 + 0.6 * this.plugDn); }
     var ks = this.stiffScale, mm = this.massScale;
     // Steinecke-Herzel two-mass values, scaled to anal tissue (frequency x Q, compliance / Q)
@@ -409,9 +420,13 @@ function createFartLib() {
     var R = this.rand, p = this.p;
     this.gate = true;
     this.tootTime = 0;
+    this.tailLeft = this.tailP = this.fill = this.capacity = 0;
+    this.pushAttack = 0.004 + 0.014 * R() * (1 - p.pressure);
+    this.pushPeak = 0.12 + 0.26 * R();
+    this.pushDecay = 0.06 + 0.15 * R();
     this.rhythmPhase = 0;
-    this.pocket = 1; this.pocketTarget = 1; this.pocketTimer = 0.05;
-    this.glide = (R() * 0.5 - 0.15) * p.wobble * 0.5 + (p.deflate > 0 ? 0.25 : 0);
+    this.pocket = 1; this.pocketTarget = 1; this.pocketTimer = 0.09 + R() * 0.12;
+    this.glide = (R() * 0.5 - 0.25) * p.wobble * 0.5 - 0.22 * p.deflate;
     // per-toot human variation: nobody clenches or pushes exactly the same twice
     var h = 0.4 + p.wobble;
     this.jit = {
@@ -428,7 +443,10 @@ function createFartLib() {
     this.gate = false;
     // a wet toot does not stop clean: leftover gas sputters through the liquid for a moment
     var ew = this.exitWet;
-    if (ew > 0.1 && this.G > 0.03) { this.tailTotal = this.tailLeft = (0.15 + 0.5 * ew) * (0.5 + 0.5 * Math.min(1, this.G * 2)); this.burstTimer = 0.01; this.burstOn = false; }
+    if (ew > 0.25 && this.G > 0.03) {
+      this.tailTotal = this.tailLeft = (0.15 + 0.48 * ew) * (0.5 + 0.5 * Math.min(1, this.G * 2));
+      this.burstTimer = 0.025 + this.rand() * 0.065; this.burstOn = false;
+    }
   };
   FartEngine.prototype.setLive = function (v) { this.live = Math.min(Math.max(v, 0.2), 1.5); };
   FartEngine.prototype.setLiveClench = function (v) { this.liveClench = Math.min(Math.max(v, -1), 1); };
@@ -531,7 +549,7 @@ function createFartLib() {
     this.bubbleCount = (this.bubbleCount || 0) + 1;
     this.bubTotal++; this.bubLastR = radius; this.bubRsum += radius;
     if (this.bubbles.length >= 64) return;
-    var f = 3.26 / radius;                  // Minnaert resonance (Hz), radius in m: ~3.26 kHz at 1 mm
+    var f = Math.min(0.28 * this.fs, 3.26 / radius);  // leave headroom for the upward chirp on Lite
     var tau = 1 / (Math.PI * f * this.bubDelta);   // ring-down from the damping constant
     var R = this.rand;
     // thick liquid holds bubbles at the surface until they burst with a pop; thin liquid lets them ring out
@@ -549,20 +567,22 @@ function createFartLib() {
     var fsI = this.fs * this.os;
     // --- abdominal push ---
     var gateOn = this.gate ? 1 : 0;
-    var envRate = gateOn ? 1 / (0.035 * fsI) : 1 / (0.09 * fsI);
-    this.env += (gateOn - this.env) * envRate * 4;
+    var envRate = dt / (gateOn ? this.pushAttack : 0.022);
+    this.env += (gateOn - this.env) * envRate;
     if (this.env < 1e-9) this.env = 0;
     // stochastic gas pockets (sputter); gets worse as the pocket empties
     var s = Math.min(1, p.sputter + 0.7 * Math.pow(1 - this.G, 3));
     this.pocketTimer -= dt;
     if (this.pocketTimer <= 0) {
-      if (R() < s * 0.75) { this.pocketTarget = R() * 0.35; this.pocketTimer = 0.02 + R() * 0.07; }
-      else { this.pocketTarget = 1 - 0.25 * s * R(); this.pocketTimer = 0.04 + R() * 0.25 * (1.2 - s); }
+      // A catch is followed by a rebound, not another long silence.
+      if (this.pocketTarget < 0.35) { this.pocketTarget = 1 + R() * s * 0.38; this.pocketTimer = 0.04 + R() * 0.13; }
+      else if (R() < s * 0.9) { this.pocketTarget = R() * 0.22; this.pocketTimer = 0.02 + R() * (0.05 + s * 0.13); }
+      else { this.pocketTarget = 1 - (0.1 + 0.4 * s) * R(); this.pocketTimer = 0.04 + R() * 0.21 * (1.2 - s); }
     }
-    this.pocket += (this.pocketTarget - this.pocket) * 0.0012;
+    this.pocket += (this.pocketTarget - this.pocket) * dt / 0.008;
     this.wanderTimer -= dt;
     if (this.wanderTimer <= 0) { this.wanderTarget = (R() * 2 - 1) * p.wobble; this.wanderTimer = 0.08 + R() * 0.25; }
-    this.wander += (this.wanderTarget - this.wander) * 0.00015;
+    this.wander += (this.wanderTarget - this.wander) * dt / 0.055;
     var rhythmGain = 1;
     if (p.rhythm > 0) {
       var rate = 6 + 10 * p.rhythm;
@@ -581,6 +601,10 @@ function createFartLib() {
     this.gt1 += ((R() * 2 - 1) - this.gt1) * 0.004; this.gt2 += (this.gt1 - this.gt2) * 0.004;
     var gutT = 1 + this.gt2 * 25 * (0.05 + 0.08 * p.sputter + 0.04 * p.wobble);
     var Pab = (300 + 3500 * p.pressure) * gutT * this.jit.press * this.live * this.env * this.pocket * rhythmGain * deflateGain * (1 + 0.1 * this.wander);
+    if (gateOn) {
+      Pab *= 1 + this.pushPeak;
+      this.pushPeak -= this.pushPeak * dt / this.pushDecay;
+    }
     if (this.tailLeft > 0 && !this.gate) {
       this.tailLeft -= dt; this.burstTimer -= dt;
       if (this.burstTimer <= 0) {
@@ -723,9 +747,12 @@ function createFartLib() {
     // --- liquid at the exit: bubbles, spray, droplets ---
     var ew = this.exitWet;
     if (ew > 0.02 && U > 0) {
-      // gas bubbling through the exit liquid: bubble count follows the gas volume flow and the bubble size
-      var rb = this.exitBubbleRadius(), Vb = 4.18879 * rb * rb * rb;
-      if (R() < U * dt * 0.004 * ew * (1 + 5 * p.thickness * p.thickness) / Vb) this.spawnBubble(rb, (0.012 + 14 * rb) * (0.4 + 0.6 * ew));
+      // Rate from bulk volume, then draw the size. Dividing by each candidate
+      // bubble's volume instead strongly favors tiny, high-pitched bubbles.
+      if (R() < U * dt * ew * ew * 3e5 / (0.5 + p.thickness)) {
+        var rb = this.exitBubbleRadius();
+        this.spawnBubble(rb, (0.012 + 14 * rb) * (0.4 + 0.6 * ew));
+      }
       // a fast jet tears the liquid into droplets: short bright noise bursts, then impact ticks where they land
       if (vel > 12 && R() < (vel - 12) * ew * ew * (1 - 0.6 * p.thickness) * 25 * dt) {
         this.sprayEnv += 0.012 * Math.min(2, vel / 30) * (0.3 + R());
@@ -803,13 +830,46 @@ function createFartLib() {
     return rad;
   };
 
+  // Outer flutter: the folds seal, inflate and peel apart in little raspy
+  // pulses. A bigger gap takes more air to fill; pressure shortens the cycle.
+  // A sticky release can pull a little train of large bubbles along with it.
+  FartEngine.prototype.flutterSample = function (air) {
+    var p = this.p, R = this.flutterRand;
+    this.jet += (Math.max(0, this.Uo) * 1e6 - this.jet) * this.jetA; // mL/s
+    var drive = Math.min(1, this.jet / (this.jet + 100) * Math.max(0, this.Pp) / 1300);
+    if (drive > 0.015) {
+      this.fill += this.jet / this.fs;
+      if (this.fill >= this.capacity) {
+        var wet = this.exitWet, sticky = wet * p.thickness;
+        var stretch = (1 + 0.8 * p.flab + 0.5 * sticky) / (1 + p.tightness + this.clenchS);
+        var jitter = (R() - 0.5) * (0.2 + 0.5 * p.wobble + 0.45 * wet);
+        this.capacity = (1.6 + this.jet * 0.009) * stretch * (1 + jitter);
+        this.fill = 0;
+        var kick = Math.sqrt(drive) * (1 - p.breathiness) * (0.62 + 0.55 * R());
+        this.puff = kick;
+        this.snap = kick * (0.45 + 0.65 * p.squeeze + 0.5 * wet);
+        if (R() < wet * wet * 0.55) {
+          var size = (0.003 + 0.009 * R()) * (0.55 + sticky);
+          this.spawnBubble(size, kick * (0.04 + 0.13 * sticky));
+          this.spawnBubble(size * (0.4 + 0.35 * R()), kick * 0.05);
+          this.capacity *= 1 + sticky * R();
+        }
+      }
+    }
+    this.puff *= this.puffD;
+    this.snap *= this.snapD;
+    var thud = this.flesh.run(this.puff + this.snap);
+    var rasp = this.rasp.run((R() * 2 - 1) * (this.puff * 0.45 + this.snap));
+    return air * (0.77 + 0.53 * this.puff) + thud * 0.38 + rasp * 0.32;
+  };
+
   // Gut rumble: gas pushed through gut loops makes quiet low gurgles, carried by the body path.
   FartEngine.prototype.rumbleSample = function () {
     var p = this.p, fs = this.fs, R = this.rrand;
     if (this.gate) this.rHold = 1; else this.rHold *= this.rHoldD;
     var act = p.rumble * Math.min(1, 0.35 + 0.65 * this.env) * this.rHold * (0.1 + 0.9 * this.G);   // no gas, no gurgle
     if (act < 1e-4 && this.gurgles.length === 0) { this.rumbleLvl *= 0.999; return 0; }
-    if (this.gurgles.length < 8 && R() < act * 9 / fs) {
+    if (this.gurgles.length < 8 && this.gate && R() < act * 9 / fs) {
       this.gurgles.push({ ph: 0, f: 70 + 210 * R(), df: (R() - 0.35) * 400, a: (0.3 + 0.7 * R()) * act * 900,
         d: Math.exp(-1 / ((0.03 + 0.1 * R()) * fs)), am: 18 + 20 * R(), aph: 0 });
     }
@@ -894,7 +954,7 @@ function createFartLib() {
     for (var b = bubs.length - 1; b >= 0; b--) {
       var bb = bubs[b];
       bb.ph += bb.f / fs; if (bb.ph > 1) bb.ph -= 1;
-      bb.f += bb.df / fs;
+      bb.f = Math.min(0.45 * fs, bb.f + bb.df / fs);
       bsum += Math.sin(TWO_PI * bb.ph) * bb.a;
       bb.a *= bb.d;
       if (bb.burst >= 0 && ++bb.n >= bb.burst) {
@@ -936,7 +996,7 @@ function createFartLib() {
       if (amin > peakX) peakX = amin;
       sumU += this.U;
       var bsum = this.bubbles.length > 0 || this.popEnv > 1e-6 ? this.bubbleSample() : 0;
-      this.envSample(s * outGain, bsum);
+      this.envSample(this.flutterSample(s * outGain), bsum);
       var yL = this.oL, yR = this.oR;
       sumB += this.oB * this.oB; sumW += this.oW;
       yL = this.dcHp.run(yL) * (vol * 2);
@@ -953,7 +1013,7 @@ function createFartLib() {
       if (this.recording) {
         if (this.recLen < this.recMax) { this.rec[this.recLen] = yL; this.recR[this.recLen] = yR; this.recLen++; }
         if (!this.gate) {
-          if (ay < 0.0005 && this.env < 0.001 && this.tailLeft <= 0 && !this.plopOn && !(this.plopTimer > 0) && this.bubbles.length === 0 && this.gurgles.length === 0 && this.drops.length === 0) this.recQuiet++; else this.recQuiet = 0;
+          if (ay < 0.0005 && this.env < 0.001 && this.tailLeft <= 0 && !this.plopOn && !(this.plopTimer > 0) && this.bubbles.length === 0 && this.drops.length === 0) this.recQuiet++; else this.recQuiet = 0;
           if (this.recQuiet > fs * 0.15) { this.recording = false; this.recDone = true; }
         }
         if (this.recLen >= this.recMax) { this.recording = false; this.recDone = true; }
@@ -1032,7 +1092,8 @@ function createFartLib() {
     this.smack = 0; this.sprayEnv = 0; this.popEnv = 0; this.tickEnv = 0; this.tailP = 0; this.tailLeft = 0; this.sl = 0; this.slv = 0;
     this.filmA = this.filmB = 0;
     this.pmZ = 0; this.plopOn = false; this.plopTimer = -1;
-    var fl2 = [this.smackBp, this.sprayBp, this.tickBp, this.popBp, this.plugNz, this.plopBp, this.plopLp];
+    this.jet = this.puff = this.snap = this.fill = this.capacity = 0;
+    var fl2 = [this.flesh, this.rasp, this.smackBp, this.sprayBp, this.tickBp, this.popBp, this.plugNz, this.plopBp, this.plopLp];
     for (var k = 0; k < fl2.length; k++) { fl2[k].z1 = 0; fl2[k].z2 = 0; }
   };
 
@@ -1051,7 +1112,7 @@ function createFartLib() {
     var e = new FartEngine(fs, seed || 1);
     e.setParams(params);
     var dur = (params.duration != null ? params.duration : DEFAULTS.duration);
-    var total = Math.floor(fs * (dur + (opts.tail != null ? opts.tail : 0.6)));
+    var total = Math.floor(fs * (dur + (opts.tail != null ? opts.tail : 1.2)));
     var left = new Float32Array(total), right = new Float32Array(total), out = new Float32Array(total);
     var block = 128, bl = new Float32Array(block), br = new Float32Array(block);
     e.noteOn();
