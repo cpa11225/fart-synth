@@ -107,31 +107,29 @@ main { display: grid; grid-template-columns: minmax(0,1.28fr) minmax(0,1fr); gap
   display: flex;
   flex-direction: column;
 }
-.stage { position: relative; aspect-ratio: 288 / 148; flex: 1 0 auto; }
-.stage canvas { display: block; position: absolute; width: 100%; height: 100%; }
-#stall { image-rendering: pixelated; background: url(art/stall.png) center / 100% 100%; }
-#status, #viewMode, #readout {
-  position: absolute;
-  top: 12px;
+#viz { display: block; width: 100%; height: auto; }
+.telemetry, #status, #metrics {
   display: flex;
   align-items: center;
-  gap: 7px;
-  background: #110d20e6;
-  border-radius: 5px;
-  font-size: 13px;
-  padding: 7px 10px;
-  line-height: 1.1;
-  font-weight: 700;
 }
-#status { left: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--lime); }
+.telemetry {
+  justify-content: space-between;
+  background: #1d172d;
+  color: #c5b8dc;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  height: 36px;
+}
+#status { gap: 7px; text-transform: uppercase; letter-spacing: 1px; color: var(--lime); }
 #status::before { content: ""; width: 8px; height: 8px; background: currentColor; box-shadow: 0 0 9px #b3fa4280; }
 .playing #status { color: var(--pink); }
-#viewMode { right: 12px; min-height: 30px; border: 1px solid #6c5c87; box-shadow: none; }
-#viewMode:hover { border-color: var(--lime); }
-#viewMode svg { width: 16px; height: 16px; }
-#viz:not([hidden]) ~ #status { left: 26%; }
-#viz:not([hidden]) ~ #viewMode { right: 26%; }
-#readout { top: auto; bottom: 8px; left: 50%; transform: translateX(-50%); max-width: 96%; width: max-content; text-align: center; color: var(--lime); }
+#metrics { gap: 12px; white-space: nowrap; }
+#metrics b { display: inline-block; min-width: 4ch; color: var(--ink); }
+#metrics #pitch { min-width: 6.5ch; color: #ffc66c; }
+#readout { line-height: 1.15; text-align: right; color: var(--ink); }
+#readout:not([hidden]) + #metrics { display: none; }
 .display {
   border-top: 2px solid #0b0814;
   display: grid;
@@ -344,10 +342,9 @@ h3 { font-size: 17px; margin: 22px 0 8px; }
   #soundName { font-size: 22px; }
   #scope { height: 38px; }
   #seconds { font-size: 13px; }
-  #status, #viewMode, #readout { font-size: 11px; padding: 5px 7px; gap: 4px; }
-  #status { left: 5px; top: 5px; }
-  #viewMode { top: 5px; right: 5px; min-height: 26px; }
-  #viewMode svg { width: 14px; height: 14px; }
+  .telemetry { font-size: 11px; padding: 0 8px; gap: 6px; height: 32px; }
+  #status { gap: 4px; letter-spacing: .4px; }
+  #metrics { gap: 5px; }
   .pad, .actions { gap: 7px; }
   .pad button { min-height: 72px; border-radius: 7px; padding-inline: 0; }
   .pad span { font-size: clamp(23px, 7vw, 34px); gap: 6px; }
@@ -368,6 +365,7 @@ h3 { font-size: 17px; margin: 22px 0 8px; }
 @media (max-width: 370px) {
   .logo { width: 28px; }
   h2 { font-size: 23px; }
+  #status { font-size: 0; }
   .pad small { font-size: 9px; }
   #quick, #sliders { gap: 6px 14px; }
   .actions svg { display: none; }

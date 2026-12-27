@@ -1,8 +1,8 @@
 /* Fart Synth service worker: precache the whole app so it runs offline after the first visit. Relative URLs, so it works under any /repo/ path. */
-var CACHE = 'fart-synth-6.0';
+var CACHE = 'fart-synth-6.1';
 var ASSETS = [
-  './', './index.html', './style.css', './engine.js', './app.js', './stall.js', './manifest.webmanifest',
-  './art/puff.png', './art/pads.png', './art/stall.png', './art/stinker.png',
+  './', './index.html', './style.css', './engine.js', './app.js', './manifest.webmanifest',
+  './art/puff.png', './art/pads.png',
   './art/jersey-10.woff2', './art/space-grotesk.woff2',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png'

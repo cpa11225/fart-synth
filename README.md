@@ -4,7 +4,9 @@ A playable, sample-free fart synthesizer for phones and desktops. Every take is 
 
 **Play:** tap one of 12 presets or hold the green button. Drag up to push harder, right to clench, or hold the pink Clench button with another finger. Release to refill. Auto play uses the duration slider; holding the button gives you manual control.
 
-**Shape the sound:** adjust pressure, wetness, tightness and duration directly. Advanced adds controls like thickness, sputter and solid mass. The gear opens sound quality, seat, muffling, room and listener settings. Switch to Anatomy to watch the simulation and live spectrum.
+**Watch the anatomy:** the side cutaway is always visible. Watch the gas pocket empty, the rectum expand, the two-mass sphincter open and the cheeks flutter. The green trace and amber bars below show the live waveform and spectrum. Replay also plays back the recorded anatomy motion.
+
+**Shape the sound:** adjust pressure, wetness, tightness and duration directly. Advanced adds controls like thickness, sputter and solid mass. The gear opens sound quality, seat, muffling, room and listener settings.
 
 **Keep a take:** Replay plays the last performance exactly; Save WAV shares or downloads up to 30 seconds of stereo audio. A new performance replaces the last take.
 

@@ -53,7 +53,7 @@
   var lastRec = null, lastRate = 48000, lastRecName = 'custom';
   var tootStart = 0, blocks = 0, releaseTimer = null, verdictTimer = null;
   var takeName, takeVolume, takeWetness, lastVerdict, lastVolume, replayGain, wasVolume = params.volume;
-  var anatomy = false;
+  var anatomyFrames = [], replayStart = 0, replayIndex = 0;
 
   // ---------- UI construction ----------
   var sliderEls = {};
@@ -126,16 +126,6 @@
       if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) d.close();
     });
   });
-  $('viewMode').addEventListener('click', function () {
-    anatomy = !anatomy;
-    $('stall').hidden = anatomy;
-    $('viz').hidden = !anatomy;
-    this.setAttribute('aria-pressed', String(anatomy));
-    this.querySelector('span').textContent = anatomy ? 'Stall' : 'Anatomy';
-    if (gate) $('status').textContent = 'Playing';
-    $('readout').hidden = true;
-  });
-
   function fmt(key, v) {
     if (key === 'duration') return v.toFixed(1) + 's';
     if (key === 'gas') return Math.round(L.gasMl(v)) + 'mL';
@@ -263,6 +253,7 @@
         for (var i = 0; i < h; i++) { var l = a[i], r = b[i]; outL[2 * i] = 0.5 * (pl + l); outL[2 * i + 1] = l; outR[2 * i] = 0.5 * (pr + r); outR[2 * i + 1] = r; pl = l; pr = r; }
         R.pL = pl; R.pR = pr;
       }
+      e.vis.recordTime = e.recording ? e.recLen / e.fs : 0;
       if (active) {
         R.busy += Date.now() - t0; R.actMs += n / sr * 1000;
         if (R.actMs >= 1500) {
@@ -309,7 +300,7 @@
     lastVerdict = lines[Math.floor(Math.random() * lines.length)];
     $('status').textContent = 'Ready';
     $('readout').textContent = score.toFixed(1) + '/10 · ' + lastVerdict;
-    $('readout').hidden = anatomy;
+    $('readout').hidden = false;
     clearTimeout(verdictTimer);
     verdictTimer = setTimeout(function () { $('readout').hidden = true; }, 3500);
   }
@@ -470,6 +461,7 @@
       takeName = presetName;
       takeVolume = params.volume;
       takeWetness = params.wetness;
+      anatomyFrames.length = 0;
       $('export').disabled = $('replay').disabled = true;
       tootStart = performance.now();
       $('status').textContent = 'Playing';
@@ -607,7 +599,6 @@
 
   // ---------- visualizer ----------
   var viz = $('viz'), vctx = viz.getContext('2d');
-  var drawStall = createStall($('stall'));
   var scope = $('scope'), sctx = scope.getContext('2d');
   var particles = [], bubblesVis = [], dropsVis = [], splats = [], plugsVis = [];
   var lastPlop = -1;
@@ -640,13 +631,30 @@
     return norm > 0.35 && bestLag ? sr / bestLag : 0;
   }
 
-  function draw(time) {
+  function draw() {
     requestAnimationFrame(draw);
-    var level = drawScope();
-    if (!anatomy) {
-      drawStall(time, level, vis, params, liveClench);
-      return;
+    drawScope();
+    // Replay the measured motion, including the release and live gestures,
+    // against the same audio clock as the recorded samples. The fallback
+    // mutates its vis object, so take a snapshot at most once per 16 ms.
+    if (replaySrc && anatomyFrames.length) {
+      var elapsed = ctx.currentTime - replayStart;
+      while (replayIndex + 1 < anatomyFrames.length && anatomyFrames[replayIndex + 1].recordTime <= elapsed) replayIndex++;
+      var snapshot = anatomyFrames[replayIndex];
+      drawAnatomy(snapshot, snapshot.params);
+    } else {
+      if (vis.recordTime) {
+        var prev = anatomyFrames[anatomyFrames.length - 1];
+        if (prev && prev.recordTime > vis.recordTime) { anatomyFrames.length = 0; prev = null; }
+        if (!prev || vis.recordTime - prev.recordTime >= 0.016) {
+          anatomyFrames.push(Object.assign({}, vis, { params: Object.assign({}, params) }));
+        }
+      }
+      drawAnatomy(vis, params);
     }
+  }
+
+  function drawAnatomy(vis, params) {
     frame++;
     var W = viz.width, H = viz.height, c = vctx;
     smooth.x = lerp(smooth.x, vis.x || 0, 0.5);
@@ -711,7 +719,7 @@
     c.beginPath(); c.ellipse(585 + bulge * 0.6, 225, 26, 48, -0.3, 0, Math.PI * 2); c.fill();
     c.restore();
     c.strokeStyle = 'rgba(120,60,60,0.55)'; c.lineWidth = 2.5;
-    var flut = gate || smooth.level > 0.02 ? (1 - Math.max(0, Math.min(1, smooth.gap))) * 5 : 0;   // cheek flutter
+    var flut = vis.gate || smooth.level > 0.02 ? (1 - Math.max(0, Math.min(1, smooth.gap))) * 5 : 0;   // cheek flutter
     c.beginPath(); c.moveTo(470, 362); c.quadraticCurveTo(520, 344 + flut * Math.sin(frame * 1.7), 575 + bulge * 0.6, 336); c.stroke();
     // outline, with the butt cheek glowing as the cheek cavity resonates
     c.lineWidth = 3; c.strokeStyle = '#f0c2ad'; bodyPath(bulge); c.stroke();
@@ -878,25 +886,31 @@
     c.restore();
     var outX = vX + dirX * 8, outY = vY + dirY * 8;
 
-    // gauges and labels
-    c.strokeStyle = '#3a3150'; c.lineWidth = 8; c.beginPath(); c.arc(70, 64, 28, Math.PI, 0); c.stroke();
-    c.strokeStyle = '#ffd166'; c.beginPath(); c.arc(70, 64, 28, Math.PI, Math.PI + Math.PI * pr); c.stroke();
-    label('push', 70, 80);
-    c.fillStyle = '#2a243b'; c.fillRect(20, 92, 100, 8);
-    c.fillStyle = gasLeft > 0.2 ? '#9be37f' : '#ff7b72'; c.fillRect(20, 92, 100 * gasLeft, 8);
+    // Keep the labels away from the moving tissue and the exhaust plume.
+    c.strokeStyle = '#3a3150'; c.lineWidth = 10; c.beginPath(); c.arc(87, 82, 50, Math.PI, 0); c.stroke();
+    c.strokeStyle = '#ffd166'; c.beginPath(); c.arc(87, 82, 50, Math.PI, Math.PI + Math.PI * pr); c.stroke();
+    label('Push', 87, 115);
+    label(Math.round(pr * 100) + '%', 87, 83, '#ffd166');
     function tag(t, x, y) {
-      c.font = '600 24px Space, sans-serif'; var tw = c.measureText(t).width;
-      c.fillStyle = 'rgba(16,13,24,0.82)'; roundRect(c, x - tw / 2 - 10, y - 24, tw + 20, 34, 8); c.fill();
+      c.font = '600 27px Space, sans-serif'; var tw = c.measureText(t).width;
+      c.fillStyle = 'rgba(16,13,24,0.9)'; roundRect(c, x - tw / 2 - 13, y - 29, tw + 26, 41, 9); c.fill();
       label(t, x, y);
     }
-    tag('Gas · ' + Math.round(vis.gasMl != null ? vis.gasMl : L.gasMl(params.gas)) + ' mL', gx + 10, gy + 82);
-    tag('Rectum', 400, 125);
-    tag('Cheek cavity', 760, 200);
-    tag('Valve ' + Math.round(smooth.x * 100) + '% open', 290, 393);
-    tag('Clench ' + Math.round(clv * 100) + '%', 290, 434);
-    c.strokeStyle = 'rgba(156,149,179,0.55)'; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(400, 386); c.lineTo(vX - 8, vY + 8); c.stroke();
-    c.beginPath(); c.moveTo(680, 206); c.lineTo(640 + bulge * 0.5, 230); c.stroke();
+    function leader(x, y, tx, ty) {
+      c.strokeStyle = '#e9dcfa'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(tx, ty); c.stroke();
+      c.fillStyle = '#fff5ff'; c.beginPath(); c.arc(tx, ty, 4, 0, Math.PI * 2); c.fill();
+    }
+    leader(163, 229, gx - gr, gy);
+    label('Gas pocket', 87, 209);
+    var gasColor = gasLeft > 0.2 ? '#b3fa42' : '#ff7b72';
+    label(Math.round(vis.gasMl != null ? vis.gasMl : L.gasMl(params.gas)) + ' mL', 87, 245, gasColor);
+    c.fillStyle = '#3a3150'; c.fillRect(27, 261, 120, 9);
+    c.fillStyle = gasColor; c.fillRect(27, 261, 120 * gasLeft, 9);
+    leader(405, 104, 405, 148);
+    tag('Rectum', 405, 100);
+    leader(389, 395, vX - 14, vY + 3);
+    tag('Two-mass sphincter', 257, 412);
 
     // seat: a seat pan under the cheeks (perched on its edge), vibrating with the body-borne sound
     var seatY = 356, SEATCOL = { wood: ['#8a5a35', '#6b4427'], plastic: ['#cfd8e3', '#9aa7b8'], couch: ['#6f5a9a', '#54447a'], leather: ['#4a2f22', '#33201a'] };
@@ -945,6 +959,15 @@
         c.lineCap = 'butt';
       }
     }
+
+    if (muffle === 'blanket') {
+      c.fillStyle = 'rgba(120,90,180,0.8)'; c.beginPath(); c.moveTo(W - 180, 0);
+      for (var by = 0; by <= H; by += 10) c.lineTo(W - 180 + Math.sin(by / 25 + frame / 20) * 10, by);
+      c.lineTo(W, H); c.lineTo(W, 0); c.fill();
+    }
+    if (muffle !== 'none') tag(muffle === 'bathtub' ? 'Bathtub' : 'Blanket', 792, 304);
+    leader(700, 193, 600 + bulge * 0.5, 229);
+    tag('Cheek cavity', 776, 191);
 
     // listener and room indicator (top right): a tiny top-down map with the listener's position
     var cxI = W - 60, cyI = 70, rI = 34;
@@ -1081,20 +1104,15 @@
         c.stroke();
       }
     }
-    if (muffle === 'blanket') {
-      c.fillStyle = 'rgba(120,90,180,0.8)'; c.beginPath(); c.moveTo(W - 180, 0);
-      for (var by = 0; by <= H; by += 10) c.lineTo(W - 180 + Math.sin(by / 25 + frame / 20) * 10, by);
-      c.lineTo(W, H); c.lineTo(W, 0); c.fill(); label('Blanket', W - 90, 24);
-    }
-    if (muffle === 'bathtub') label('Bathtub', W - 70, H * 0.12 - 8);
-
-    if (gate && frame - lastPitchT > 6) {
+    if (frame - lastPitchT > 6) {
       lastPitchT = frame;
-      pitchHz = estimatePitch();
-      $('status').textContent = pitchHz ? Math.round(pitchHz) + ' Hz' : 'Hiss';
+      pitchHz = (gate || replaySrc || vis.tail) ? estimatePitch() : 0;
+      $('pitch').textContent = pitchHz ? Math.round(pitchHz) + ' Hz' : '—';
+      $('opening').textContent = fmt('opening', smooth.x);
+      $('clenching').textContent = fmt('clench', clv);
     }
   }
-  function label(t, x, y) { vctx.fillStyle = '#eee6ff'; vctx.font = '600 24px Space, sans-serif'; vctx.textAlign = 'center'; vctx.fillText(t, x, y); }
+  function label(t, x, y, color) { vctx.fillStyle = color || '#eee6ff'; vctx.font = '600 27px Space, sans-serif'; vctx.textAlign = 'center'; vctx.fillText(t, x, y); }
   function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function drawScope() {
     var W = scope.width, H = scope.height, c = sctx;
@@ -1102,7 +1120,7 @@
     c.fillStyle = '#526737';
     c.fillRect(0, H / 2 - 1, W, 2);
     var sounding = analyser && (gate || replaySrc || vis.level > 0.008);
-    var power = 0, i;
+    var i;
     c.fillStyle = '#b3fa42';
     if (!sounding) {
       // A control-driven envelope sketch, replaced by real samples on playback.
@@ -1114,28 +1132,24 @@
           (0.22 + 0.78 * pulse * pulse) * (0.35 + 0.9 * flutter);
         c.fillRect(i, H / 2 - h, 5, h * 2);
       }
-      return 0;
+      return;
     }
     analyser.getFloatTimeDomainData(timeData);
-    var width = anatomy ? W / 2 : W;
+    var width = W / 2;
     c.strokeStyle = '#b3fa42'; c.lineWidth = 3; c.beginPath();
     for (i = 0; i < timeData.length; i += 2) {
       var sample = timeData[i];
-      power += sample * sample;
       c.lineTo(i / timeData.length * width, H / 2 - sample * H * 1.5);
     }
     c.stroke();
-    if (anatomy) {
-      analyser.getFloatFrequencyData(freqData);
-      c.fillStyle = '#ffc66c';
-      for (var px = 0; px < width; px += 6) {
-        var f = 30 * Math.pow(5000 / 30, px / width);
-        var bin = Math.min(freqData.length - 1, Math.round(f * analyser.fftSize / ctx.sampleRate));
-        var bar = (Math.max(-110, freqData[bin]) + 110) / 100 * H;
-        c.fillRect(width + px, H - bar, 4, bar);
-      }
+    analyser.getFloatFrequencyData(freqData);
+    c.fillStyle = '#ffc66c';
+    for (var px = 0; px < width; px += 6) {
+      var f = 30 * Math.pow(5000 / 30, px / width);
+      var bin = Math.min(freqData.length - 1, Math.round(f * analyser.fftSize / ctx.sampleRate));
+      var bar = (Math.max(-110, freqData[bin]) + 110) / 100 * H;
+      c.fillRect(width + px, H - bar, 4, bar);
     }
-    return Math.sqrt(2 * power / timeData.length) * 5;
   }
 
   // ---------- touch extras (mobile) ----------
@@ -1176,7 +1190,8 @@
     replayGain.gain.value = params.volume / (lastVolume || 1);
     src.buffer = buf; src.connect(replayGain); replayGain.connect(analyser);
     src.onended = function () { if (replaySrc === src) { replaySrc = null; setReplayLabel(); } };
-    src.start(); replaySrc = src; replays++; setReplayLabel();
+    replayIndex = 0; replayStart = ctx.currentTime;
+    src.start(replayStart); replaySrc = src; replays++; setReplayLabel();
   }
   var replays = 0;
   $('replay').addEventListener('click', toggleReplay);

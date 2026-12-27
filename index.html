@@ -23,7 +23,6 @@
   <symbol id="speaker" viewBox="0 0 24 24"><path d="M1 8h4V6h2V4h2V2h3v20H9v-2H7v-2H5v-2H1zM14 8h2v2h2v4h-2v2h-2v-2h1v-4h-1zM17 4h2v2h2v2h2v8h-2v2h-2v2h-2v-2h1v-2h2V8h-2V6h-1z"/></symbol>
   <symbol id="muted" viewBox="0 0 24 24"><path d="M1 8h4V6h2V4h2V2h3v20H9v-2H7v-2H5v-2H1zM14 8h3v2h3V8h3v3h-2v2h2v3h-3v-2h-3v2h-3v-3h2v-2h-2z"/></symbol>
   <symbol id="gear" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 1h6v3h3V3h3v3h-1v3h3v6h-3v3h1v3h-3v-1h-3v3H9v-3H6v1H3v-3h1v-3H1V9h3V6H3V3h3v1h3zM10 8v1H9v1H8v4h1v1h1v1h4v-1h1v-1h1v-4h-1V9h-1V8z"/></symbol>
-  <symbol id="view" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 4h10v2h3v2h2v2h2v4h-2v2h-2v2h-3v2H7v-2H4v-2H2v-2H0v-4h2V8h2V6h3zm1 3v2H5v2H3v2h2v2h3v2h8v-2h3v-2h2v-2h-2V9h-3V7zm2 1h4v2h2v4h-2v2h-4v-2H8v-4h2z"/></symbol>
   <symbol id="playIcon" viewBox="0 0 24 24"><path d="M4 2h4v2h3v2h3v2h3v2h3v4h-3v2h-3v2h-3v2H8v2H4z"/></symbol>
   <symbol id="stop" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></symbol>
   <symbol id="again" viewBox="0 0 24 24"><path d="M8 2h9v2h3v3h2v10h-2v3h-3v2H7v-2H4v-4h3v2h10v-2h2V8h-2V6H9v2H7v2h4v3H1V3h3v4h1V5h3z"/></symbol>
@@ -37,7 +36,7 @@
 <header>
   <img class="logo" src="art/puff.png" alt="">
   <h1><span>Fart</span> Synth</h1>
-  <span class="ver" id="ver">v6.0</span>
+  <span class="ver" id="ver">v6.1</span>
   <div class="volume">
     <button id="mute" aria-label="Mute" title="Mute"><svg><use href="#speaker"/></svg></button>
     <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5" aria-label="Volume">
@@ -50,16 +49,19 @@
 <main>
   <section class="panel instrument" aria-label="Fart player">
     <div class="screen">
-      <div class="stage">
-        <canvas id="stall" width="288" height="148" aria-label="A gas monster floating over a bubbling toilet"></canvas>
-        <canvas id="viz" width="900" height="470" aria-label="Animated anatomy cross-section" hidden></canvas>
+      <canvas id="viz" width="900" height="470" aria-label="Live anatomy: side cutaway showing the gas pocket, rectum, two-mass sphincter and cheek cavity"></canvas>
+      <div class="telemetry">
         <div id="status" role="status">Ready</div>
-        <button id="viewMode" aria-pressed="false"><svg><use href="#view"/></svg><span>Anatomy</span></button>
-        <div id="readout" hidden></div>
+        <div id="readout" role="status" hidden></div>
+        <div id="metrics">
+          <span>Open <b id="opening">0%</b></span>
+          <span>Clench <b id="clenching">24%</b></span>
+          <span>Pitch <b id="pitch">—</b></span>
+        </div>
       </div>
       <div class="display">
         <span id="soundName">Mudslide</span>
-        <canvas id="scope" width="800" height="88" aria-label="Sound preview and live waveform"></canvas>
+        <canvas id="scope" width="800" height="88" aria-label="Live waveform and spectrum from 30 Hz to 5 kHz"></canvas>
         <span id="seconds">2.4s</span>
       </div>
     </div>
@@ -131,11 +133,11 @@
     <p><b>Hold to fart</b> for as long as you have gas. Drag up to push harder, down to ease off, right to clench or left to relax. Try holding <b>Clench</b> with another finger. Release to refill.</p>
     <p>On a keyboard, hold <kbd>Space</kbd> and use the arrow keys. Press <kbd>1</kbd>–<kbd>9</kbd> for presets or <kbd>R</kbd> for a random sound.</p>
     <p><b>Replay</b> plays the last take exactly. <b>Save WAV</b> downloads or shares it in stereo, up to 30 seconds.</p>
-    <p>Switch to <b>Anatomy</b> to see the simulation. No samples, no microphone. Add to your home screen to play offline.</p>
+    <p>The cutaway shows gas moving through the rectum and sphincter. Watch the opening and clench readings while you play. The green trace is the waveform, and the amber bars show the spectrum.</p>
+    <p>No samples, no microphone. Add to your home screen to play offline.</p>
   </div>
 </dialog>
 <script src="engine.js"></script>
-<script src="stall.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
