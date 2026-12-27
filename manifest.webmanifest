@@ -1,14 +1,14 @@
 {
   "name": "Fart Synth",
   "short_name": "Fart Synth",
-  "description": "A physics-based fart synthesizer. Hold to toot. No samples, works offline.",
+  "description": "A physics-based fart synthesizer. Hold to fart. No samples, works offline.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#121019",
-  "theme_color": "#1b1828",
+  "background_color": "#141020",
+  "theme_color": "#141020",
   "categories": [
     "entertainment",
     "music"

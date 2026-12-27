@@ -1,12 +1,11 @@
 <!doctype html>
-<!-- Fart Synth v5 (mobile): physics-based, sample-free toot simulator. Installable, works offline. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fart Synth</title>
-<meta name="description" content="A physics-based fart synthesizer. Hold to toot. No samples, works offline.">
-<meta name="theme-color" content="#1b1828">
+<meta name="description" content="A playable, physics-based fart synthesizer. Sculpt a sound, squeeze out a solo and save it as a WAV. No samples, works offline.">
+<meta name="theme-color" content="#141020">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fart Synth">
@@ -16,64 +15,129 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="preload" href="art/jersey-10.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="speaker" viewBox="0 0 24 24"><path d="M1 8h4V6h2V4h2V2h3v20H9v-2H7v-2H5v-2H1zM14 8h2v2h2v4h-2v2h-2v-2h1v-4h-1zM17 4h2v2h2v2h2v8h-2v2h-2v2h-2v-2h1v-2h2V8h-2V6h-1z"/></symbol>
+  <symbol id="muted" viewBox="0 0 24 24"><path d="M1 8h4V6h2V4h2V2h3v20H9v-2H7v-2H5v-2H1zM14 8h3v2h3V8h3v3h-2v2h2v3h-3v-2h-3v2h-3v-3h2v-2h-2z"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 1h6v3h3V3h3v3h-1v3h3v6h-3v3h1v3h-3v-1h-3v3H9v-3H6v1H3v-3h1v-3H1V9h3V6H3V3h3v1h3zM10 8v1H9v1H8v4h1v1h1v1h4v-1h1v-1h1v-4h-1V9h-1V8z"/></symbol>
+  <symbol id="playIcon" viewBox="0 0 24 24"><path d="M4 2h4v2h3v2h3v2h3v2h3v4h-3v2h-3v2h-3v2H8v2H4z"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></symbol>
+  <symbol id="again" viewBox="0 0 24 24"><path d="M8 2h9v2h3v3h2v10h-2v3h-3v2H7v-2H4v-4h3v2h10v-2h2V8h-2V6H9v2H7v2h4v3H1V3h3v4h1V5h3z"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M10 1h4v9h5v2h-2v2h-2v2h-2v2h-2v-2H9v-2H7v-2H5v-2h5zM2 16h3v4h14v-4h3v7H2z"/></symbol>
+  <symbol id="bank" viewBox="0 0 24 24"><path d="M1 1h6v6H1zM9 1h6v6H9zM17 1h6v6h-6zM1 9h6v6H1zM9 9h6v6H9zM17 9h6v6h-6zM1 17h6v6H1zM9 17h6v6H9zM17 17h6v6h-6z"/></symbol>
+  <symbol id="dice" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 2h16v2h2v16h-2v2H4v-2H2V4h2zm2 4v3h3V6zm9 0v3h3V6zm-5 4v4h4v-4zm-4 5v3h3v-3zm9 0v3h3v-3z"/></symbol>
+  <symbol id="tune" viewBox="0 0 24 24"><path d="M2 1h3v5H2zM1 7h5v5H1zm1 6h3v10H2zM10 1h3v12h-3zm-1 13h5v5H9zm1 6h3v3h-3zM19 1h3v3h-3zm-1 4h5v5h-5zm1 6h3v12h-3z"/></symbol>
+  <symbol id="wind" viewBox="0 0 24 24"><path d="M10 1h5v2h2v5h-2v2H2V7h12V4h-3v2H8V3h2zM19 7h3v2h2v4h-2v2H0v-3h21v-2h-2zM5 17h11v2h2v3h-2v2h-5v-3h4v-1H5z"/></symbol>
+  <symbol id="pinch" viewBox="0 0 24 24"><path d="M2 5h3v2h2v2h2v2h2v2H9v2H7v2H5v2H2v-3h2v-2H0v-4h4V8H2zm20 0h-3v2h-2v2h-2v2h-2v2h2v2h2v2h2v2h3v-3h-2v-2h4v-4h-4V8h2z"/></symbol>
+</svg>
 <header>
-  <img class="logo" src="icons/icon-192.png" alt="">
-  <h1>Fart Synth <span class="ver" id="ver">v5</span></h1>
-  <button id="quality" class="chip" aria-label="Sound quality">Auto · High</button>
+  <img class="logo" src="art/puff.png" alt="">
+  <h1><span>Fart</span> Synth</h1>
+  <span class="ver" id="ver">v6.1</span>
+  <div class="volume">
+    <button id="mute" aria-label="Mute" title="Mute"><svg><use href="#speaker"/></svg></button>
+    <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5" aria-label="Volume">
+    <output for="volume" id="volumeOut">50%</output>
+  </div>
+  <button data-dialog="settings" aria-label="Settings" title="Settings"><svg><use href="#gear"/></svg></button>
+  <button data-dialog="help" aria-label="How to play" title="How to play">?</button>
 </header>
-<div id="soundHint" class="hint" role="status">🔈 Tap anywhere to turn on sound</div>
+<div id="soundHint" role="status" hidden></div>
 <main>
-  <section class="stage">
-    <canvas id="viz" width="900" height="470" aria-label="Animated cross-section of the toot physics"></canvas>
-    <div class="readout" id="readout">Hold the big button to toot.</div>
-    <canvas id="scope" width="900" height="130" aria-label="Waveform and spectrum"></canvas>
-    <div class="badge-row"><span id="engineBadge" class="badge">engine: idle</span></div>
+  <section class="panel instrument" aria-label="Fart player">
+    <div class="screen">
+      <canvas id="viz" width="900" height="470" aria-label="Live anatomy: side cutaway showing the gas pocket, rectum, two-mass sphincter and cheek cavity"></canvas>
+      <div class="telemetry">
+        <div id="status" role="status">Ready</div>
+        <div id="readout" role="status" hidden></div>
+        <div id="metrics">
+          <span>Open <b id="opening">0%</b></span>
+          <span>Clench <b id="clenching">19%</b></span>
+          <span>Pitch <b id="pitch">—</b></span>
+        </div>
+      </div>
+      <div class="display">
+        <span id="soundName">Natural</span>
+        <canvas id="scope" width="800" height="88" aria-label="Live waveform and spectrum from 30 Hz to 5 kHz"></canvas>
+        <span id="seconds">1.0s</span>
+      </div>
+    </div>
+    <div class="pad">
+      <button id="toot" aria-label="Hold to fart" aria-keyshortcuts="Space">
+        <span><svg><use href="#wind"/></svg>Hold to fart</span>
+        <small>Drag up to push · Right to clench</small>
+        <i><i id="liveBar"></i></i>
+      </button>
+      <button id="clenchBtn" aria-label="Hold to clench">
+        <span><svg><use href="#pinch"/></svg>Clench</span>
+        <small>Hold to squeeze</small>
+      </button>
+    </div>
+    <div class="actions">
+      <button id="play"><svg><use href="#playIcon"/></svg><span>Auto play</span></button>
+      <button id="replay" disabled><svg><use href="#again"/></svg><span>Replay</span></button>
+      <button id="export" disabled><svg><use href="#save"/></svg>Save WAV</button>
+    </div>
   </section>
-  <section class="pad">
-    <button id="toot" class="toot" aria-label="Hold to toot">
-      <span class="toot-label">HOLD TO TOOT</span>
-      <span class="toot-sub">slide up = push harder · slide right = clench</span>
-      <span class="toot-meter"><span id="liveBar"></span></span>
-    </button>
-    <button id="clenchBtn" class="clench" aria-label="Hold to clench">
-      <span class="clench-icon">✊</span>
-      <span class="clench-label">HOLD<br>TO<br>CLENCH</span>
-    </button>
+  <section class="panel sounds" aria-labelledby="bankTitle">
+    <div class="heading">
+      <h2 id="bankTitle"><svg><use href="#bank"/></svg>Presets</h2>
+      <button data-preset="Natural" id="natural"><svg><use href="#playIcon"/></svg>Natural</button>
+      <button id="random" aria-keyshortcuts="R"><svg><use href="#dice"/></svg>Random</button>
+    </div>
+    <div id="presets"></div>
   </section>
-  <section class="actions">
-    <button id="play">▶ Auto toot</button>
-    <button id="replay" disabled>▶ Play last</button>
-    <button id="random">🎲 Random</button>
-    <button id="export" disabled>⤴ Save</button>
+  <section class="panel controls" aria-labelledby="tuneTitle">
+    <div class="heading">
+      <h2 id="tuneTitle"><svg><use href="#tune"/></svg>Sound controls</h2>
+      <button data-dialog="advanced">Advanced <span class="plus">+</span></button>
+    </div>
+    <div class="sliders" id="quick"></div>
   </section>
-  <label class="vol">🔊 <input type="range" id="volume" min="0" max="1" step="0.01" value="0.5" aria-label="Volume"></label>
-  <h2>Presets <small>tap to play</small></h2>
-  <div class="presets" id="presets"></div>
-  <details>
-    <summary>Physics</summary>
+</main>
+<footer>
+  <kbd>Space</kbd> Hold to fart <kbd>1–9</kbd> Play preset <kbd>R</kbd> Random <kbd>E</kbd> Save WAV
+</footer>
+<dialog id="advanced" aria-labelledby="advancedTitle">
+  <div class="heading"><h2 id="advancedTitle">Advanced controls</h2><button class="close" aria-label="Close">×</button></div>
+  <div class="dialog-body">
     <div class="sliders" id="sliders"></div>
-  </details>
-  <details>
-    <summary>Seat and muffling</summary>
+  </div>
+  <button class="preview"><svg><use href="#playIcon"/></svg>Preview sound</button>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="heading"><h2 id="settingsTitle">Settings</h2><button class="close" aria-label="Close">×</button></div>
+  <div class="dialog-body">
+    <div class="quality"><h3>Sound quality</h3><button id="quality">Auto · High</button></div>
+    <div id="engineBadge">Audio starts on your first tap.</div>
     <h3>Seat</h3>
-    <div class="choices" id="seat" role="radiogroup" aria-label="Seat"></div>
+    <div class="choices" id="seat" role="group" aria-label="Seat"></div>
     <h3>Muffling</h3>
-    <div class="choices" id="muffle" role="radiogroup" aria-label="Muffling">
+    <div class="choices" id="muffle" role="group" aria-label="Muffling">
       <button data-m="none" class="on">None</button>
       <button data-m="blanket">Blanket</button>
       <button data-m="bathtub">Bathtub</button>
     </div>
-  </details>
-  <details>
-    <summary>Room and listener</summary>
-    <div class="choices" id="room" role="radiogroup" aria-label="Room"></div>
+    <h3>Room and listener</h3>
+    <div class="choices" id="room" role="group" aria-label="Room"></div>
     <div class="sliders" id="envSliders"></div>
-  </details>
-</main>
-<footer>Every sound is simulated live: gas pocket → soft rectal tube → two-mass sphincter → cheeks, with liquid, bubbles, a little solid mass, the seat, the room and the listener's ears. No recordings were harmed. Works offline once loaded; add it to your home screen to use it like an app.</footer>
+  </div>
+  <button class="preview"><svg><use href="#playIcon"/></svg>Preview sound</button>
+</dialog>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="heading"><h2 id="helpTitle">How to play</h2><button class="close" aria-label="Close">×</button></div>
+  <div class="dialog-body">
+    <p>Tap a preset to hear it. Each take is a little different. <b>Auto play</b> plays the current settings for the duration you set.</p>
+    <p><b>Hold to fart</b> for as long as you have gas. Drag up to push harder, down to ease off, right to clench or left to relax. Try holding <b>Clench</b> with another finger. Release to refill.</p>
+    <p>On a keyboard, hold <kbd>Space</kbd> and use the arrow keys. Press <kbd>1</kbd>–<kbd>9</kbd> for presets or <kbd>R</kbd> for a random sound.</p>
+    <p><b>Replay</b> plays the last take exactly. <b>Save WAV</b> downloads or shares it in stereo, up to 30 seconds.</p>
+    <p>The cutaway shows gas moving through the rectum and sphincter. Watch the opening and clench readings while you play. The green trace is the waveform, and the amber bars show the spectrum.</p>
+    <p>No samples, no microphone. Add to your home screen to play offline.</p>
+  </div>
+</dialog>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>
